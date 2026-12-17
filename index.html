@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Shift</title>
+<meta name="claude:search" content="Shift é um aplicativo de treino de cardio para esteira e escada que conduz cada etapa com cronômetro regressivo e velocidade e inclinação em letras enormes. Avisa cada troca só pela tela, que pisca e mostra o próximo ajuste. Funciona como um timer de intervalos (estilo HIIT), em tons de laranja por esforço, e registra o horário de cada etapa.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f1e1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shift">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1f1e1d;--panel:#2b2a27;--line:#3a3935;--ink:#faf9f5;--mute:#a8a59b;--or:#d97757;--z0:#262624;--z1:#30302e;--z2:#3a3935;--z3:#8a4b33;--z4:#c4653f;--z5:#d97757;--num:'Barlow Condensed','Arial Narrow',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:14px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;line-height:.9}
+[hidden]{display:none!important}
+
+/* Home */
+#home{max-width:680px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#home header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 0 20px}
+h1{font:600 48px/1 'Source Serif 4',Georgia,serif;margin:0;display:flex;align-items:flex-end;gap:12px;letter-spacing:-.01em}
+h1 .mk{width:.62em;height:.68em;margin-bottom:.08em;flex:none}
+#home header p{margin:4px 0 0;color:var(--mute)}
+.tg{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--panel);padding:0 14px;font-size:15px;font-weight:500}
+.chip[aria-pressed=false]{color:var(--mute);text-decoration:line-through}
+.resume{background:var(--or);border-radius:18px;padding:16px;margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.resume p{margin:0;flex:1 1 200px;font-weight:500}
+.resume button{background:#0003;padding:0 16px;font-weight:600}
+.card{background:var(--panel);border-radius:22px;padding:18px;margin-bottom:14px}
+.card h2{font:600 26px/1.1 'Source Serif 4',Georgia,serif;margin:0}
+.card .sub{color:var(--mute);margin:2px 0 14px}
+.tl{display:flex;gap:3px;height:56px;align-items:flex-end;margin-bottom:10px}
+.tl i{display:block;border-radius:5px;flex-shrink:0}
+.steps{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);font-size:14px;margin-bottom:14px}
+.steps b{color:var(--ink);font-weight:600}
+.row{display:flex;align-items:center;gap:12px}
+.row .tot{flex:1}
+.tot b{font:700 34px/1 var(--num)}
+.tot span{color:var(--mute);margin-left:4px}
+.go{background:var(--or);color:#fff;font-weight:600;font-size:18px;padding:0 26px;min-height:52px}
+.last{color:var(--mute);font-size:14px;margin-top:10px}
+.note{color:var(--mute);font-size:14px;margin-top:22px}
+.note a{color:var(--ink)}
+
+/* Run */
+#run{position:fixed;inset:0;display:flex;flex-direction:column;gap:clamp(6px,1.4dvh,14px);padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--c,var(--z0));transition:background-color .5s}
+#run.paused{background:#24272b}
+.top{display:flex;align-items:center;gap:10px;font-size:15px}
+.top .wn{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .tt{opacity:.85}
+.top button{background:#0003;width:44px;padding:0;font-size:22px;line-height:1}
+.bar{display:flex;gap:2px;height:10px}
+.bar i{display:block;border-radius:3px;background:#fff4;position:relative;overflow:hidden}
+.bar i.done{background:#fffc}
+.bar i b{position:absolute;inset:0;width:0;background:#fff}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.ph .k{font:700 clamp(34px,11vw,72px)/.95 var(--num)}
+.ph .rc{text-align:end}
+.ph .rc b{font:700 clamp(34px,11vw,72px)/.9 var(--num)}
+.ph .rc span{display:block;font-size:14px;opacity:.85}
+.main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;text-align:center}
+.rd{display:flex;flex-direction:column;align-items:center}
+.rd .v{font-weight:700;font-size:min(var(--s,40vw),26dvh)}
+.rd .u{font-size:clamp(16px,4.5vw,26px);font-weight:600;opacity:.9;margin-top:.2em}
+.main .sep{width:3px;align-self:stretch;margin-block:4dvh;background:#fff5;border-radius:2px}
+.tip{background:#0003;border-radius:12px;padding:8px 12px;font-weight:600;text-align:center;font-size:clamp(15px,4vw,20px)}
+.cd{text-align:center}
+.cd .t{font-weight:700;font-size:min(30vw,18dvh)}
+.prog{height:8px;border-radius:4px;background:#0003;overflow:hidden;margin-top:6px}
+.prog b{display:block;height:100%;width:0;background:#fff}
+.nx{display:flex;align-items:center;gap:12px;background:#0003;border-radius:16px;padding:10px 14px}
+.nx i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #fff8}
+.nx div{flex:1}
+.nx small{display:block;opacity:.8;font-size:13px}
+.nx strong{font-size:clamp(17px,4.6vw,22px);font-weight:600}
+.nx .d{font:700 26px/1 var(--num)}
+.ctl{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px}
+.ctl button{background:#0003;min-height:60px;font-weight:600;font-size:17px}
+.ctl #bPause{background:var(--ink);color:#1f1e1d;font-size:19px}
+.wl{font-size:12px;opacity:.75;text-align:center}
+@media (orientation:landscape) and (max-height:560px){
+ #run{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto auto;grid-template-areas:"top top" "bar bar" "ph cd" "main cd" "main nx" "tip ctl";column-gap:24px}
+ .top{grid-area:top}.bar{grid-area:bar}.ph{grid-area:ph}.main{grid-area:main}.tip{grid-area:tip}.cd{grid-area:cd;align-self:center}.nx{grid-area:nx}.ctl{grid-area:ctl}.wl{display:none}
+ .ph .k,.ph .rc b{font-size:min(9vh,48px)}
+ .rd .v{font-size:min(var(--s,40vw),40dvh)}
+ .cd .t,#run.final .cd .t{font-size:30dvh}
+}
+
+/* Sheet & done */
+.sheet{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom));z-index:5}
+.sheet>div{background:var(--panel);border-radius:22px;padding:20px;width:100%;max-width:480px}
+.sheet h3{font:600 26px/1.15 'Source Serif 4',Georgia,serif;margin:0 0 6px}
+.sheet p{color:var(--mute);margin:0 0 16px}
+.sheet .bt{display:grid;gap:10px}
+.sheet button{background:var(--line);font-weight:600;min-height:52px}
+.sheet button.pri{background:var(--or);color:#fff}
+#done{max-width:680px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#done .big{font:700 clamp(64px,22vw,120px)/.9 var(--num);margin:6px 0}
+#done .lbl{color:var(--mute)}
+.lg{margin:20px 0;display:grid;gap:6px}
+.lg div{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--panel);border-radius:12px;padding:10px 12px;font-size:15px}
+.lg i{width:12px;height:12px;border-radius:50%}
+.lg .tm{color:var(--mute);font-variant-numeric:tabular-nums}
+.lg .ac{font-variant-numeric:tabular-nums;font-weight:600}
+.act{display:flex;gap:10px;flex-wrap:wrap}
+.act button{background:var(--line);padding:0 18px;font-weight:600;min-height:52px;flex:1 1 160px}
+.act .pri{background:var(--or);color:#fff}
+.msg{color:var(--mute);font-size:14px;min-height:1.5em;margin-top:10px}
+#run.warn{animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{background-color:var(--n)}}
+#run.warn .tip{background:var(--ink);color:#1f1e1d;font-size:clamp(20px,6vw,30px)}
+#run.warn .k{color:var(--ink)}
+#run.final .cd .t{font-size:min(44vw,26dvh)}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
+#flash.on{animation:fl .7s ease-out}
+@keyframes fl{0%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#run{transition:none}#run.warn{animation:none;box-shadow:inset 0 0 0 10px var(--n)}#flash.on{animation:none}}
+</style>
+</head>
+<body>
+
+<main id="home">
+  <header>
+    <div><h1><svg class="mk" viewBox="0 0 22 24" aria-hidden="true"><rect x="0" y="13" width="9" height="11" rx="2" fill="#5a5751"/><rect x="12" y="0" width="10" height="24" rx="2" fill="var(--or)"/></svg>Shift</h1><p>Treinos de cardio. A tela avisa cada troca de marcha.</p></div>
+  </header>
+  <div class="resume" id="resume" hidden>
+    <p id="resumeTxt">Treino em andamento.</p>
+    <button id="bResume">Retomar</button><button id="bDiscard">Descartar</button>
+  </div>
+  <div id="list"></div>
+  <p class="note">Velocidades são referências iniciais: ajuste conforme a máquina e seu esforço. Quanto mais laranja a tela, mais forte a etapa. Nos 10 segundos antes de cada troca, a tela pisca e mostra o que ajustar.</p>
+</main>
+
+<section id="run" hidden aria-live="off">
+  <div class="top"><span class="wn" id="rName"></span><span class="tt num" id="rTot"></span><button id="bClose" aria-label="Encerrar treino">×</button></div>
+  <div class="bar" id="rBar"></div>
+  <div class="ph"><div class="k" id="rKind"></div><div class="rc" id="rRep"></div></div>
+  <div class="main" id="rMain"></div>
+  <div class="tip" id="rTip" hidden></div>
+  <div class="cd"><div class="t num" id="rTime">0:00</div><div class="prog"><b id="rProg"></b></div></div>
+  <div class="nx" id="rNext"></div>
+  <div class="ctl"><button id="bSkip">Pular</button><button id="bPause">Pausar</button><button id="bEnd">Encerrar</button></div>
+  <div class="wl" id="rWl"></div>
+</section>
+<div id="flash"></div>
+
+<section id="done" hidden>
+  <p class="lbl" id="dName"></p>
+  <div class="big" id="dTime"></div>
+  <p class="lbl" id="dSub"></p>
+  <div class="lg" id="dLog"></div>
+  <div class="act"><button class="pri" id="bHome">Voltar ao início</button><button id="bCopy">Copiar dados (JSON)</button></div>
+  <p class="msg" id="dMsg"></p>
+</section>
+
+<div class="sheet" id="sheet" hidden>
+  <div><h3>Encerrar treino?</h3><p>As etapas feitas até agora ficam salvas.</p>
+  <div class="bt"><button class="pri" id="bKeep">Continuar treinando</button><button id="bStop">Encerrar e salvar</button></div></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const K={prep:['Prepare-se',0],aquec:['Aquecimento',1],desaq:['Desaquecimento',1],leve:['Leve',2],recup:['Recuperação',2],mod:['Moderada',3],modalta:['Moderada/alta',4],alta:['Alta',5],forte:['Forte',5]};
+const ZC=z=>`var(--z${z})`;
+const m=n=>n*60;
+
+// Treinos
+const W=[
+ {id:'esteira-intervalado',name:'Overdrive',sub:'Corrida intervalada · 6 sprints',steps:(()=>{
+   const s=[{k:'aquec',d:m(7),v:'7–8',vu:'km/h'}];
+   for(let i=1;i<=6;i++){
+     s.push({k:'forte',d:m(2),v:'10,5',vu:'km/h',rep:[i,6],cap:'intervalo',tip:i>=5?'Se estiver fácil, suba para 11 km/h':null});
+     s.push({k:'leve',d:m(2),v:'7–8',vu:'km/h',rep:[i,6],cap:'intervalo'});
+   }
+   s.push({k:'desaq',d:m(5),v:'6–7',vu:'km/h'});
+   return s;})()},
+ {id:'esteira-caminhada',name:'Hill Climb',sub:'Caminhada inclinada · 5 blocos',steps:[[3,5,2],[8,4,3],[11,5,4],[9,3,3],[15,4,5]].map(([inc,v,z],i)=>({k:'bloco',name:`Bloco ${i+1}`,z,d:m(5),v:String(v),vu:'km/h',inc:String(inc),rep:[i+1,5],cap:'bloco'}))},
+ {id:'escada',name:'Skyline',sub:'Escada intervalada · 5 blocos',steps:[['mod','4'],['modalta','5'],['alta','6'],['recup','4'],['alta','5–6']].map(([k,v],i)=>({k,d:m(5),v,vu:'velocidade',rep:[i+1,5],cap:'bloco'}))}
+];
+const kName=s=>s.name||K[s.k][0];
+const kZ=s=>s.z??K[s.k][1];
+
+// Armazenamento
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const SK='cardio.sessions',AK='cardio.active';
+
+// Formatos
+const pad=n=>String(n).padStart(2,'0');
+const fmt=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;return h?`${h}:${pad(mm)}:${pad(ss)}`:`${mm}:${pad(ss)}`};
+const isoL=ms=>{const d=new Date(ms),o=-d.getTimezoneOffset(),a=Math.abs(o);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3,'0')}${o<0?'-':'+'}${pad(Math.floor(a/60))}:${pad(a%60)}`};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sayV=v=>v.replace('–',' a ');
+const total=w=>w.steps.reduce((a,s)=>a+s.d,0);
+const dayLbl=ms=>{const d=new Date(ms),t=new Date();t.setHours(0,0,0,0);const x=new Date(d);x.setHours(0,0,0,0);const n=Math.round((t-x)/864e5);return n===0?'hoje':n===1?'ontem':`há ${n} dias`};
+
+// Direção da troca
+const mid=v=>{const p=String(v).split('–').map(x=>parseFloat(x.replace(',','.')));return p.reduce((a,b)=>a+b,0)/p.length};
+const verb=(a,b)=>{const d=mid(b)-mid(a);return d>0.01?'Aumente':d<-0.01?'Diminua':'Mantenha'};
+const action=(s,n)=>{const u=n.vu==='km/h'?' km/h':'';const parts=[];if(n.inc&&n.inc!==s.inc)parts.push(`${verb(s.inc||0,n.inc)} a inclinação para ${n.inc}`);parts.push(mid(n.v)===mid(s.v)?`Mantenha ${n.v}${u}`:`${verb(s.v,n.v)} para ${n.v}${u}`);return parts.join(' · ')};
+const flash=()=>{const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')};
+
+// Wake lock
+let wl=null,wlOk=null;
+const lock=async()=>{try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wlOk=true;wl.addEventListener('release',()=>{wl=null})}else wlOk=false}catch(e){wlOk=false}renderWl()};
+const unlockWl=()=>{try{wl&&wl.release()}catch(e){}wl=null};
+const renderWl=()=>{$('rWl').textContent=wlOk===false?'Este navegador não manteve a tela acesa. Desative o bloqueio automático do iPhone durante o treino.':wlOk?'Tela mantida acesa':''};
+
+// Estado do treino: tudo em timestamps
+let R=null;
+const save=()=>R?LS.set(AK,R):LS.del(AK);
+const wOf=id=>W.find(w=>w.id===id);
+
+function start(w){
+  const now=Date.now();
+  const steps=[{k:'prep',d:10,ref:0},...w.steps.map((s,i)=>({...s,ix:i}))];
+  R={w:w.id,steps,i:0,t0:now,stepAt:now,pMs:0,pAt:null,pTot:0,log:[],f:{}};
+  save();lock();show('run');buildBar();tick(true);
+}
+function stepEnd(at,skipped){
+  const s=R.steps[R.i];
+  if(s.k!=='prep')R.log.push({n:s.ix+1,kind:s.k,label:kName(s),zone:kZ(s),rep:s.rep||null,plannedSec:s.d,speed:s.v,speedUnit:s.vu,incline:s.inc||null,start:R.stepAt,end:at,pausedSec:Math.round(R.pMs/1000),skipped:skipped===true,stopped:skipped==='stopped'});
+  R.pTot+=R.pMs;R.i++;R.stepAt=at;R.pMs=0;R.f={};
+}
+function tick(force){
+  if(!R)return;
+  const now=Date.now();
+  let changed=false;
+  if(!R.pAt){
+    while(R.i<R.steps.length&&now-R.stepAt-R.pMs>=R.steps[R.i].d*1000){stepEnd(R.stepAt+R.pMs+R.steps[R.i].d*1000);changed=true}
+    if(R.i>=R.steps.length)return finish(true);
+    if(changed){save();buildBar();if(now-R.stepAt<2000)flash()}
+  }
+  render(now,changed||force);
+}
+function finish(done){
+  if(!R)return;
+  const now=Date.now();
+  if(!done&&R.i<R.steps.length){if(R.pAt){R.pMs+=now-R.pAt;R.pAt=null}stepEnd(now,'stopped')}
+  const w=wOf(R.w);
+  const t1=R.log.length?R.log[0].start:now,act=R.log.reduce((a,l)=>a+(l.end-l.start)/1000-l.pausedSec,0);
+  const ses={v:1,id:String(R.t0),workout:{id:w.id,name:w.name},status:done?'completed':'stopped',start:isoL(t1),end:isoL(now),activeSec:Math.round(act),pausedSec:R.log.reduce((a,l)=>a+l.pausedSec,0),steps:R.log.map(l=>({...l,start:isoL(l.start),end:isoL(l.end),activeSec:Math.round((l.end-l.start)/1000)-l.pausedSec}))};
+  const all=LS.get(SK,[]);all.push(ses);LS.set(SK,all);
+  R=null;save();unlockWl();
+  showDone(ses);
+}
+
+// Render
+const rd=(v,u,s)=>`<div class="rd" style="--s:${s}"><span class="v num">${esc(v)}</span><span class="u">${esc(u)}</span></div>`;
+function buildBar(){
+  const st=R.steps.filter(s=>s.k!=='prep'),tot=st.reduce((a,s)=>a+s.d,0);
+  $('rBar').innerHTML=st.map(s=>`<i style="flex:${s.d/tot}"><b></b></i>`).join('');
+}
+let lastI=-1;
+function render(now,full){
+  const s=R.steps[R.i],nx=R.steps[R.i+1],el=now-R.stepAt-R.pMs-(R.pAt?now-R.pAt:0),rem=s.d-el/1000;
+  const show=s.k==='prep'?R.steps[1]:s;
+  if(full||lastI!==R.i){
+    lastI=R.i;$('run').classList.remove('warn');
+    const w=wOf(R.w);
+    $('rName').textContent=w.name;
+    $('run').style.setProperty('--c',ZC(kZ(s)));
+    $('rKind').textContent=kName(s);
+    $('rRep').innerHTML=s.rep?`<b>${s.rep[0]}/${s.rep[1]}</b><span>${s.cap}</span>`:'';
+    $('rMain').innerHTML=show.inc?rd(show.v,show.vu,'40vw')+'<span class="sep"></span>'+rd(show.inc,'inclinação','40vw'):rd(show.v,show.vu,show.v.length>3?'36vw':'52vw');
+    const tip=s.k==='prep'?`Primeira etapa: ${kName(show)}`:s.tip;
+    $('rTip').hidden=!tip;$('rTip').textContent=tip||'';
+    $('rNext').innerHTML=nx?`<i style="background:${ZC(kZ(nx))}"></i><div><small>Depois</small><strong>${esc(kName(nx))}${nx.rep&&nx.cap==='intervalo'?' '+nx.rep[0]+'/'+nx.rep[1]:''} · ${esc(nx.inc?'incl. '+nx.inc+' · ':'')}${esc(nx.v)} ${esc(nx.vu==='km/h'?'km/h':'vel.')}</strong></div><span class="d">${fmt(nx.d)}</span>`:`<i style="background:#fff"></i><div><small>Depois</small><strong>Fim do treino</strong></div>`;
+    $('run').classList.toggle('paused',!!R.pAt);
+    $('bPause').textContent=R.pAt?'Retomar':'Pausar';
+    $('bSkip').disabled=false;
+  }
+  const warn=!!(nx&&s.d>=20&&rem<=10&&!R.pAt&&s.k!=='prep');
+  const rn=$('run');
+  if(warn!==rn.classList.contains('warn')){
+    rn.classList.toggle('warn',warn);
+    if(warn){rn.style.setProperty('--n',ZC(kZ(nx)));$('rKind').textContent='Prepare-se';$('rTip').hidden=false;$('rTip').textContent=`${kName(nx)}: ${action(s,nx)}`}
+    else lastI=-1;
+  }
+  rn.classList.toggle('final',rem<=5&&!R.pAt);
+  $('rTime').textContent=fmt(rem);
+  $('rProg').style.width=Math.min(100,el/(s.d*10))+'%';
+  // barra geral
+  const idx=s.k==='prep'?-1:s.ix;
+  [...$('rBar').children].forEach((b,j)=>{b.className=j<idx?'done':'';b.firstChild.style.width=j===idx?Math.min(100,el/(s.d*10))+'%':'0'});
+  // total restante
+  const left=rem+R.steps.slice(R.i+1).reduce((a,x)=>a+x.d,0);
+  $('rTot').textContent=`faltam ${fmt(left)}`;
+}
+
+function show(id){for(const x of ['home','run','done'])$(x).hidden=x!==id;window.scrollTo(0,0)}
+function renderHome(){
+  const ses=LS.get(SK,[]);
+  $('list').innerHTML=W.map(w=>{
+    const t=total(w),last=ses.filter(x=>x.workout.id===w.id).pop();
+    const tl=w.steps.map(s=>`<i style="flex:${s.d/t};height:${18+kZ(s)*16}%;background:${ZC(kZ(s))}"></i>`).join('');
+    const kinds=[...new Map(w.steps.map(s=>[kName(s).replace(/ \d+$/,''),s])).values()];
+    const steps=w.id==='esteira-intervalado'
+      ?`<span><b>7 min</b> aquecimento 7–8</span><span><b>6×</b> forte 2 min 10,5 + leve 2 min 7–8</span><span><b>5 min</b> desaquecimento 6–7</span>`
+      :w.steps.map((s,i)=>`<span><b>${i+1}</b> ${s.inc?'incl. '+esc(s.inc)+' · ':''}vel. ${esc(s.v)}</span>`).join('');
+    return `<article class="card"><h2>${esc(w.name)}</h2><p class="sub">${esc(w.sub)}</p><div class="tl" aria-hidden="true">${tl}</div><div class="steps">${steps}</div><div class="row"><div class="tot"><b>${Math.round(t/60)}</b><span>min</span></div><button class="go" data-w="${w.id}">Começar</button></div>${last?`<div class="last">Último: ${dayLbl(Date.parse(last.start))}, ${last.status==='completed'?'completo':'interrompido'}</div>`:''}</article>`;
+  }).join('');
+  const a=LS.get(AK,null);
+  $('resume').hidden=!a;
+  if(a){const w=wOf(a.w);$('resumeTxt').textContent=`${w?w.name:'Treino'} em andamento desde ${new Date(a.t0).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`}
+}
+let lastSes=null;
+function showDone(s){
+  lastSes=s;show('done');
+  $('dName').textContent=`${s.workout.name} · ${s.status==='completed'?'concluído':'encerrado antes do fim'}`;
+  $('dTime').textContent=fmt(s.activeSec);
+  $('dSub').textContent=`de treino ativo${s.pausedSec?`, mais ${fmt(s.pausedSec)} em pausa`:''}. Início ${new Date(Date.parse(s.start)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`;
+  $('dLog').innerHTML=s.steps.map(l=>`<div><i style="background:${ZC(l.zone)}"></i><span>${esc(l.label)}${l.rep&&l.kind!=='bloco'&&l.rep[1]===6?' '+l.rep[0]+'/6':''}${l.skipped?' · pulado':l.stopped?' · interrompido':''}</span><span class="tm">${esc(l.start.slice(11,19))}</span><span class="ac">${fmt(l.activeSec)}</span></div>`).join('');
+  $('dMsg').textContent='Horários de início e fim de cada etapa salvos neste aparelho.';
+}
+
+// Eventos
+document.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b)start(wOf(b.dataset.w))});
+$('bPause').onclick=()=>{if(!R)return;const now=Date.now();if(R.pAt){R.pMs+=now-R.pAt;R.pAt=null;lock()}else{R.pAt=now}save();render(now,true)};
+$('bSkip').onclick=()=>{if(!R)return;const now=Date.now();if(R.pAt){R.pMs+=now-R.pAt;R.pAt=null}stepEnd(now,true);if(R.i>=R.steps.length)return finish(true);flash();save();buildBar();render(now,true)};
+const ask=()=>{$('sheet').hidden=false;$('bKeep').focus()};
+$('bEnd').onclick=ask;$('bClose').onclick=ask;
+$('bKeep').onclick=()=>{$('sheet').hidden=true};
+$('bStop').onclick=()=>{$('sheet').hidden=true;finish(false)};
+$('bHome').onclick=()=>{renderHome();show('home')};
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(LS.get(SK,[]),null,2));$('dMsg').textContent='Histórico copiado em JSON.'}catch(e){$('dMsg').textContent='Não foi possível copiar neste navegador.'}};
+$('bResume').onclick=()=>{const a=LS.get(AK,null);if(!a)return;R=a;lock();show('run');buildBar();lastI=-1;tick(true)};
+$('bDiscard').onclick=()=>{LS.del(AK);renderHome()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&R){lock();tick(true)}});
+addEventListener('keydown',e=>{if(!R||!$('sheet').hidden)return;if(e.code==='Space'){e.preventDefault();$('bPause').click()}});
+
+setInterval(()=>tick(false),200);
+renderHome();
+const a=LS.get(AK,null);if(a&&!wOf(a.w))LS.del(AK);
+
+// Service worker só fora do frame do artifact (GitHub Pages)
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
